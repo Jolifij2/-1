@@ -1,0 +1,105 @@
+﻿#include <iostream>
+#include <ctime>
+#include <cmath>
+
+using namespace std;
+
+class Date {
+private:
+    int day;
+    int month;
+    int year;
+
+public:
+    Date(int day, int month, int year) : day(day), month(month), year(year) {}
+
+    int getDay() const { return day; }
+    int getMonth() const { return month; }
+    int getYear() const { return year; }
+
+    void setDay(int day) { this->day = day; }
+    void setMonth(int month) { this->month = month; }
+    void setYear(int year) { this->year = year; }
+
+    void printDate() const {
+        cout << day << "." << month << "." << year;
+    }
+
+    // Функция для расчета количества дней с начала эпохи (1970-01-01)
+    long long toDays() const {
+        std::tm t{};
+        t.tm_year = year - 1900;
+        t.tm_mon = month - 1;
+        t.tm_mday = day;
+
+        // Convert to time_t (seconds since epoch)
+        std::time_t timeSinceEpoch = mktime(&t);
+
+        if (timeSinceEpoch == -1) {
+            return -1; // Handle error
+        }
+
+        // Convert seconds to days
+        return timeSinceEpoch / (60 * 60 * 24);
+    }
+
+    // Перегрузка оператора разности дат
+    int operator-(const Date& other) const {
+        long long days1 = this->toDays();
+        long long days2 = other.toDays();
+
+        if (days1 == -1 || days2 == -1) {
+            cerr << "Ошибка: Некорректная дата." << endl;
+            return -1; // Или другое значение, обозначающее ошибку
+        }
+
+        return abs(static_cast<int>(days1 - days2));
+    }
+
+    // Перегрузка оператора увеличения даты на количество дней
+    Date operator+(int days) const {
+        std::tm t{};
+        t.tm_year = year - 1900;
+        t.tm_mon = month - 1;
+        t.tm_mday = day;
+
+        std::time_t timeSinceEpoch = mktime(&t);
+
+        if (timeSinceEpoch == -1) {
+            cerr << "Ошибка: Некорректная дата." << endl;
+            return *this; // Возвращаем исходную дату при ошибке
+        }
+
+        timeSinceEpoch += (days * 24 * 60 * 60); // Добавляем дни в секундах
+
+        std::tm* newTime = std::localtime(&timeSinceEpoch); // Get local time
+        if (newTime == nullptr) {
+            cerr << "Ошибка при вычислении новой даты." << endl;
+            return *this; // Возвращаем исходную дату при ошибке
+        }
+
+        return Date(newTime->tm_mday, newTime->tm_mon + 1, newTime->tm_year + 1900);
+    }
+};
+
+int main() {
+    Date date1(10, 10, 2023);
+    Date date2(15, 10, 2023);
+
+    int difference = date2 - date1;
+
+    if (difference != -1)
+    {
+        cout << "Разница между датами: " << difference << " дней" << endl;
+    }
+
+    Date newDate = date1 + 30;
+    cout << "Исходная дата: ";
+    date1.printDate();
+    cout << endl;
+    cout << "Дата после увеличения на 30 дней: ";
+    newDate.printDate();
+    cout << endl;
+
+    return 0;
+}
